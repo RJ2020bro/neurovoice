@@ -1,0 +1,13 @@
+{
+  "name": "neurovoice",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Offline AAC keyboard for people with ALS and paralysis: dwell, head pointer, one-switch scanning",
+  "scripts": {
+    "test": "node --test tests/lm.test.js",
+    "test:e2e": "node --test tests/e2e.test.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}

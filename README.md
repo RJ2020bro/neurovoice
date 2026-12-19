@@ -23,3 +23,12 @@ Pitch and demo use: Blue Ocean (Feb 21), Paradigm (May 1), Breakthrough, clinic 
 - [ ] Test with 3+ people: dwell vs head vs switch, 5 phrases each, export the CSV logs.
 - [ ] Contact one ALS clinic or ALS Association chapter for feedback.
 - [ ] Replace the tiny offline word model with a better on-device model; keep it private.
+
+## v2 (Dec 19)
+
+- 6,000-word English vocabulary for predictions, plus words you have typed before (stored only on this device).
+- **★ Save phrase**: your own quick phrases replace the defaults (kept on this device).
+- Voice picker and a **Large keys** mode.
+- Works offline as an installable app (PWA) when served over https, e.g. GitHub Pages.
+
+Word list: [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer, data licensed CC BY-SA 4.0 (`vocab.js`).

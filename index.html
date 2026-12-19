@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NeuroVoice — speak with your eyes, head, or one switch</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d1117">
+<script src="vocab.js"></script>
 <style>
   :root { --bg:#0d1117; --panel:#161b22; --ink:#e6edf3; --dim:#8b949e; --acc:#ff6fb5; --acc2:#5cc8ff; --ok:#3fb950; --key:#21262d; }
   * { box-sizing: border-box; }
@@ -21,6 +24,8 @@
   @keyframes blink { 50% { opacity:0; } }
   .row { display:grid; gap:8px; }
   .key { position:relative; min-height:72px; border-radius:12px; background:var(--key); border:2px solid #30363d; color:var(--ink); font-size:1.4rem; display:flex; align-items:center; justify-content:center; text-align:center; padding:6px; user-select:none; cursor:pointer; overflow:hidden; }
+  body.big .key { min-height:104px; font-size:2rem; }
+  body.big #message { font-size:2.6rem; }
   .key.suggest { font-size:1.25rem; border-color:#3b4b62; }
   .key.phrase { font-size:1.05rem; background:#1d2633; }
   .key.action { background:#2a1f2b; font-size:1.1rem; }
@@ -52,6 +57,8 @@
     <label>Dwell <input id="dwell" type="range" min="400" max="2500" step="100" value="1000" aria-label="Dwell time"> <span id="dwellv">1.0 s</span></label>
     <label>Scan <input id="scan" type="range" min="500" max="3000" step="100" value="1200" aria-label="Scan speed"> <span id="scanv">1.2 s</span></label>
     <label><input id="blinkSel" type="checkbox"> Blink = select</label>
+    <label>Voice <select id="voice" aria-label="Voice"></select></label>
+    <label><input id="big" type="checkbox"> Large keys</label>
     <button class="btn" id="testBtn">Typing test</button>
     <button class="btn" id="exportBtn">Export log</button>
   </div>
@@ -80,7 +87,13 @@
 <script>
 "use strict";
 // ---------------------------------------------------------------- language model (offline)
-const PHRASES = ["Yes", "No", "I need water", "I'm in pain", "Please call the nurse", "Thank you", "I love you", "I'm tired", "Can you adjust my pillow?", "I need the bathroom", "Turn on the TV", "I'm cold"];
+const DEFAULT_PHRASES = ["Yes", "No", "I need water", "I'm in pain", "Please call the nurse", "Thank you", "I love you", "I'm tired", "Can you adjust my pillow?", "I need the bathroom", "Turn on the TV", "I'm cold"];
+let PHRASES = JSON.parse(localStorage.getItem("nv_phrases") || "null") || DEFAULT_PHRASES.slice();
+function savePhrase(t) {
+  t = t.trim(); if (!t) return;
+  PHRASES = [t, ...PHRASES.filter((p) => p.toLowerCase() !== t.toLowerCase())].slice(0, 12);
+  localStorage.setItem("nv_phrases", JSON.stringify(PHRASES));
+}
 const CORPUS = `i need help please call the nurse i am in pain i need water thank you i love you i want to sleep i am tired
 please turn on the tv please turn off the light can you adjust my pillow i need the bathroom i am cold i am hot
 what time is it where is my phone i want to see my family please read to me i am hungry i am thirsty yes no maybe
@@ -97,6 +110,17 @@ words.forEach((w, i) => {
 });
 const COMMON = "the be to of and a in that have i it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us".split(" ");
 COMMON.forEach((w, i) => uni.set(w, (uni.get(w) || 0) + (COMMON.length - i) / COMMON.length));
+// 6,000-word English frequency list (wordfreq, CC BY-SA 4.0): Zipf 3..7 mapped to a small prior so
+// care-related corpus words still win, but any common word can be predicted.
+const VOCAB = window.NV_VOCAB || {};
+for (const [w, z] of Object.entries(VOCAB)) uni.set(w, (uni.get(w) || 0) + Math.max(0, z - 3) * 0.6);
+// Words the user has typed before get a strong boost (stored on this device only).
+const userWords = JSON.parse(localStorage.getItem("nv_words") || "{}");
+for (const [w, c] of Object.entries(userWords)) uni.set(w, (uni.get(w) || 0) + 4 * Math.log(1 + c));
+function learnWords(text) {
+  for (const w of text.toLowerCase().match(/[a-z']+/g) || []) { userWords[w] = (userWords[w] || 0) + 1; uni.set(w, (uni.get(w) || 0) + 1); }
+  localStorage.setItem("nv_words", JSON.stringify(userWords));
+}
 function predict(text, n = 5) {
   const toks = text.toLowerCase().split(/\s+/);
   const prefix = toks[toks.length - 1] || "";
@@ -122,7 +146,10 @@ function updateStats() {
 function speak(t) {
   if (!t.trim() || !("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
-  speechSynthesis.speak(new SpeechSynthesisUtterance(t));
+  const u = new SpeechSynthesisUtterance(t);
+  const v = speechSynthesis.getVoices().find((x) => x.name === $("voice").value);
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
 }
 function apply(action) {
   if (!S.startedAt) S.startedAt = Date.now();
@@ -134,7 +161,8 @@ function apply(action) {
   else if (type === "space") S.text += " ";
   else if (type === "back") S.text = S.text.slice(0, -1);
   else if (type === "delword") S.text = S.text.replace(/\S*\s*$/, "");
-  else if (type === "speak") speak(S.text);
+  else if (type === "speak") { speak(S.text); learnWords(S.text); }
+  else if (type === "save") { savePhrase(S.text); learnWords(S.text); }
   else if (type === "clear") S.text = "";
   logEvent(type, val ?? "");
   if (S.test && S.text.trim().toLowerCase() === S.test.target.toLowerCase()) finishTest();
@@ -151,7 +179,7 @@ function layout() {
     ...LETTERS.map((r) => ({ cls: "", keys: [...r].map((c) => ({ label: c.toUpperCase(), action: ["char", c] })) })),
     { cls: "action", keys: [
       { label: "␣ Space", action: ["space"] }, { label: "⌫ Letter", action: ["back"] }, { label: "⌫ Word", action: ["delword"] },
-      { label: "🔊 Speak", action: ["speak"] }, { label: "✕ Clear", action: ["clear"] } ] },
+      { label: "🔊 Speak", action: ["speak"] }, { label: "★ Save phrase", action: ["save"] }, { label: "✕ Clear", action: ["clear"] } ] },
     { cls: "phrase", keys: PHRASES.slice(0, 6).map((p) => ({ label: p, action: ["phrase", p] })) },
     { cls: "phrase", keys: PHRASES.slice(6, 12).map((p) => ({ label: p, action: ["phrase", p] })) },
   ];
@@ -345,7 +373,17 @@ $("exportBtn").addEventListener("click", () => {
   a.download = `neurovoice-log-${new Date().toISOString().slice(0, 19)}.csv`;
   a.click();
 });
-window.__nv = { S, predict, scan, apply };
+function fillVoices() {
+  if (!("speechSynthesis" in window)) return;
+  const sel = $("voice"), saved = localStorage.getItem("nv_voice");
+  sel.innerHTML = speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en")).map((v) => `<option${v.name === saved ? " selected" : ""}>${v.name}</option>`).join("");
+}
+if ("speechSynthesis" in window) { fillVoices(); speechSynthesis.onvoiceschanged = fillVoices; }
+$("voice").addEventListener("change", () => localStorage.setItem("nv_voice", $("voice").value));
+$("big").checked = localStorage.getItem("nv_big") === "1"; document.body.classList.toggle("big", $("big").checked);
+$("big").addEventListener("change", () => { localStorage.setItem("nv_big", $("big").checked ? "1" : "0"); document.body.classList.toggle("big", $("big").checked); });
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
+window.__nv = { S, predict, scan, apply, PHRASES: () => PHRASES };
 render();
 requestAnimationFrame(tick);
 </script>

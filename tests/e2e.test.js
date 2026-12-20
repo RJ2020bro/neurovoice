@@ -45,6 +45,27 @@ test("NeuroVoice works end to end", async () => {
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.getElementById("text").textContent === "");
 
+    // Undo brings back the cleared text.
+    for (const ch of ["P", "L", "S"]) await page.getByRole("button", { name: ch, exact: true }).click();
+    await page.getByRole("button", { name: "Space", exact: true }).click();
+    await page.waitForFunction(() => document.getElementById("text").textContent.toLowerCase() === "please ");
+    await page.getByRole("button", { name: "Clear message" }).click();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.waitForFunction(() => document.getElementById("text").textContent.toLowerCase() === "please ");
+
+    // Automated accessibility audit (axe-core, WCAG 2.x A/AA rules).
+    // Separate page that bypasses our CSP so the axe script can be injected.
+    const ctx = await browser.newContext({ bypassCSP: true });
+    const ap = await ctx.newPage();
+    await ap.goto(url);
+    await ap.waitForSelector("#board button.key");
+    await ap.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+    const axe = await ap.evaluate(async () => {
+      const r = await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] });
+      return r.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} nodes`);
+    });
+    assert.deepStrictEqual(axe, [], "axe violations:\n" + axe.join("\n"));
+
     assert.deepStrictEqual(errors.filter((e) => !/favicon|speechSynthesis/i.test(e)), []);
   } finally {
     await browser.close();

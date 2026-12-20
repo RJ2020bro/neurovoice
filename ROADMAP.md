@@ -19,9 +19,9 @@ Checked items are done. NeuroVoice is the web prototype. The Swift Student Chall
 - [ ] 14. Eye-gaze support (webcam gaze estimation, calibrated)
 - [ ] 15. EEG/BCI input via NeuroTendrils (P300 or motor imagery select)
 - [ ] 16. EMG/sip-and-puff switch via Web Serial/HID
-- [ ] 17. Undo last selection
+- [x] 17. Undo last selection
 - [ ] 18. Spelling correction for typos
-- [ ] 19. Abbreviation expansion ("tyvm" → "thank you very much")
+- [x] 19. Abbreviation expansion ("tyvm" → "thank you very much")
 - [ ] 20. Topic boards (medical, food, family) with symbols
 
 ## B. Accessibility (WCAG 2.2 AA)
@@ -32,14 +32,14 @@ Checked items are done. NeuroVoice is the web prototype. The Swift Student Chall
 - [x] 25. Live region for the message
 - [x] 26. Large-key mode
 - [ ] 27. High-contrast and low-vision themes, contrast checked by axe
-- [ ] 28. Respect prefers-reduced-motion
+- [x] 28. Respect prefers-reduced-motion
 - [ ] 29. Screen-reader walkthrough (VoiceOver, NVDA) documented
 - [ ] 30. Adjustable key size and spacing per user
 - [ ] 31. Left-handed and one-side layouts
 - [ ] 32. Audio feedback on selection (earcons)
 - [ ] 33. Partner-assisted scanning mode (auditory scan)
 - [ ] 34. Dwell cooldown and accidental-selection guard settings
-- [ ] 35. axe-core accessibility test in CI
+- [x] 35. axe-core accessibility test in CI (0 WCAG A/AA violations)
 
 ## C. Clinical usefulness
 - [ ] 36. Interview 3 SLPs/AAC specialists (student-led)
@@ -58,7 +58,7 @@ Checked items are done. NeuroVoice is the web prototype. The Swift Student Chall
 - [x] 47. Playwright end-to-end test (type, suggest, save, keyboard)
 - [x] 48. CI on every push
 - [x] 49. package.json scripts
-- [ ] 50. Split index.html into modules (ES modules, no build step)
+- [ ] 50. Split index.html into modules (started: lm.js, app.js)
 - [ ] 51. TypeScript types via JSDoc and `tsc --checkJs`
 - [ ] 52. ESLint and Prettier in CI
 - [ ] 53. Lighthouse CI (performance, accessibility, PWA scores)
@@ -83,7 +83,7 @@ Checked items are done. NeuroVoice is the web prototype. The Swift Student Chall
 - [ ] 70. Privacy policy (no data leaves the device by default)
 
 ## F. Security and privacy
-- [ ] 71. Content Security Policy
+- [x] 71. Content Security Policy (inline script moved to app.js)
 - [ ] 72. Subresource integrity for any CDN file
 - [ ] 73. localStorage contents documented and clearable
 - [ ] 74. No analytics by default

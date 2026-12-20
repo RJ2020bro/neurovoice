@@ -9,3 +9,4 @@ help to be disclosed.
 `index.html`, with a first-letter index), the accessible button keys with tap/Enter activation,
 `tests/` (unit + Playwright end-to-end), `package.json`, CI and `ROADMAP.md`.
 The Swift Student Challenge app must still be written entirely by the student.
+2026-12-20, also with Claude: `app.js` split out, undo, abbreviation expansion, reduced motion, CSP, axe accessibility test.

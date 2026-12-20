@@ -2,6 +2,7 @@
   "name": "neurovoice",
   "version": "0.3.0",
   "private": true,
+  "license": "MIT",
   "description": "Offline AAC keyboard for people with ALS and paralysis: dwell, head pointer, one-switch scanning",
   "scripts": {
     "test": "node --test tests/lm.test.js",

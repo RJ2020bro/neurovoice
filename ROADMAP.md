@@ -79,7 +79,7 @@ Checked items are done. NeuroVoice is the web prototype. The Swift Student Chall
 - [ ] 66. iPad app (the Swift version, written by ry)
 - [ ] 67. Desktop app via Tauri
 - [ ] 68. Versioned releases with a changelog
-- [ ] 69. LICENSE (ry to choose)
+- [x] 69. LICENSE (MIT)
 - [ ] 70. Privacy policy (no data leaves the device by default)
 
 ## F. Security and privacy

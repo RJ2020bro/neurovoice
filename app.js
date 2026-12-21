@@ -86,8 +86,8 @@ function layout() {
     { cls: "suggest", keys: sugg.map((w) => w ? { label: w, action: ["word", w] } : { label: "", action: null }) },
     ...LETTERS.map((r) => ({ cls: "", keys: [...r].map((c) => ({ label: c.toUpperCase(), action: ["char", c] })) })),
     { cls: "action", keys: [
-      { label: "␣ Space", aria: "Space", action: ["space"] }, { label: "⌫ Letter", aria: "Delete letter", action: ["back"] }, { label: "⌫ Word", aria: "Delete word", action: ["delword"] },
-      { label: "🔊 Speak", aria: "Speak", action: ["speak"] }, { label: "★ Save phrase", aria: "Save phrase", action: ["save"] }, { label: "✕ Clear", aria: "Clear message", action: ["clear"] }, { label: "↶ Undo", aria: "Undo", action: ["undo"] } ] },
+      { label: "Space", aria: "Space", action: ["space"] }, { label: "Delete letter", aria: "Delete letter", action: ["back"] }, { label: "Delete word", aria: "Delete word", action: ["delword"] },
+      { label: "Speak", aria: "Speak", action: ["speak"] }, { label: "Save phrase", aria: "Save phrase", action: ["save"] }, { label: "Clear", aria: "Clear message", action: ["clear"] }, { label: "Undo", aria: "Undo", action: ["undo"] } ] },
     { cls: "phrase", keys: PHRASES.slice(0, 6).map((p) => ({ label: p, action: ["phrase", p] })) },
     { cls: "phrase", keys: PHRASES.slice(6, 12).map((p) => ({ label: p, action: ["phrase", p] })) },
   ];

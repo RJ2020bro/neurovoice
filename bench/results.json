@@ -1,0 +1,16 @@
+{
+ "sentences": 500,
+ "before": {
+  "steps_per_char": 3.689048698506996,
+  "selections_per_char": 0.6823262721800984,
+  "keystroke_savings": 0.31767372781990155,
+  "layout_ms_per_selection": 0.014836613701454894
+ },
+ "after": {
+  "steps_per_char": 3.146799030719925,
+  "selections_per_char": 0.7013210349409833,
+  "keystroke_savings": 0.2986789650590167,
+  "layout_ms_per_selection": 0.13063184161836844
+ },
+ "scan_time_saved": 0.14698902402847813
+}

@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#f4f1ea">
 <script src="vocab.js"></script>
 <script src="lm.js"></script>
+<script src="board.js"></script>
 <style>
   /* Light, high-contrast by default (AAC boards are read across a room); dark follows the OS.
      Key colours follow the Fitzgerald convention AAC users already know: actions red-orange,
@@ -48,6 +49,7 @@
   body.big .key { min-height:104px; font-size:2rem; }
   body.big #message { font-size:2.7rem; }
   .key.suggest { font-size:1.25rem; font-weight:500; background:var(--suggest); border-color:var(--suggest-edge); }
+  .key.next { font-weight:700; box-shadow: inset 0 -3px 0 var(--suggest-edge); }
   .key.phrase { font-size:1.05rem; font-weight:500; background:var(--phrase); border-color:var(--phrase-edge); }
   .key.action { font-size:1.05rem; background:var(--action); border-color:var(--action-edge); }
   .key.action[aria-label="Speak"] { background:var(--speak); border-color:var(--speak); color:#fff; }
@@ -80,6 +82,7 @@
     <label>Dwell <input id="dwell" type="range" min="400" max="2500" step="100" value="1000" aria-label="Dwell time"> <span id="dwellv">1.0 s</span></label>
     <label>Scan <input id="scan" type="range" min="500" max="3000" step="100" value="1200" aria-label="Scan speed"> <span id="scanv">1.2 s</span></label>
     <label><input id="blinkSel" type="checkbox"> Blink = select</label>
+    <label><input id="predictive" type="checkbox" checked> Likely letters first (switch)</label>
     <label>Voice <select id="voice" aria-label="Voice"></select></label>
     <label><input id="big" type="checkbox"> Large keys</label>
     <button class="btn" id="testBtn">Typing test</button>

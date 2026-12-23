@@ -78,19 +78,12 @@ function apply(action) {
 }
 
 // ---------------------------------------------------------------- board
-const LETTERS = ["etaoin", "srhldc", "umfpgw", "ybvkxj", "qz.?,!"];
+// The board itself lives in board.js. In one-switch mode the letters re-sort after every selection so
+// the likeliest next letters are scanned first (bench/scan_bench.js: about 15% fewer scan steps per
+// character on held-out chat text). Pointer and head modes keep the fixed layout, so keys stay put.
 function layout() {
-  const sugg = predict(S.text);
-  while (sugg.length < 5) sugg.push("");
-  return [
-    { cls: "suggest", keys: sugg.map((w) => w ? { label: w, action: ["word", w] } : { label: "", action: null }) },
-    ...LETTERS.map((r) => ({ cls: "", keys: [...r].map((c) => ({ label: c.toUpperCase(), action: ["char", c] })) })),
-    { cls: "action", keys: [
-      { label: "Space", aria: "Space", action: ["space"] }, { label: "Delete letter", aria: "Delete letter", action: ["back"] }, { label: "Delete word", aria: "Delete word", action: ["delword"] },
-      { label: "Speak", aria: "Speak", action: ["speak"] }, { label: "Save phrase", aria: "Save phrase", action: ["save"] }, { label: "Clear", aria: "Clear message", action: ["clear"] }, { label: "Undo", aria: "Undo", action: ["undo"] } ] },
-    { cls: "phrase", keys: PHRASES.slice(0, 6).map((p) => ({ label: p, action: ["phrase", p] })) },
-    { cls: "phrase", keys: PHRASES.slice(6, 12).map((p) => ({ label: p, action: ["phrase", p] })) },
-  ];
+  const sw = $("mode").value === "switch" && $("predictive").checked;
+  return NVBoard.buildRows(S.text, LM, PHRASES, sw ? { dynamic: true, width: 4 } : { predictLetters: false });
 }
 let ROWS = [];
 function render() {
@@ -256,11 +249,13 @@ document.addEventListener("keydown", (e) => { if (e.key === "c" && head.running)
 function setMode() {
   const m = $("mode").value;
   scan.stop(); stopHead();
+  render();
   if (m === "switch") { scan.start(); if ($("blinkSel").checked) startHead(); }
   if (m === "head") startHead();
   logEvent("mode", m);
 }
 $("mode").addEventListener("change", setMode);
+$("predictive").addEventListener("change", () => { render(); if (scan.on) scan.start(); });
 $("blinkSel").addEventListener("change", () => { if ($("mode").value === "switch") { stopHead(); if ($("blinkSel").checked) startHead(); } });
 $("dwell").addEventListener("input", () => $("dwellv").textContent = (+$("dwell").value / 1000).toFixed(1) + " s");
 $("scan").addEventListener("input", () => { $("scanv").textContent = (+$("scan").value / 1000).toFixed(1) + " s"; if (scan.on) scan.loop(); });

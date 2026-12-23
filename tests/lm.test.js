@@ -45,3 +45,39 @@ test("predicting is fast enough for every keystroke", () => {
   assert.ok(ms < 2, `predict took ${ms.toFixed(3)} ms`);
   console.log(`predict: ${ms.toFixed(3)} ms per call over ${lm.uni.size} words`);
 });
+
+test("next-letter prediction follows real word frequencies", () => {
+  const lm = new NVLanguageModel({ corpus: CORPUS, vocab: VOCAB });
+  assert.strictEqual(lm.nextLetters("q")[0], "u");
+  assert.strictEqual(lm.nextLetters("th")[0], "e");
+  assert.ok(lm.nextLetters("the").includes(" "), "a finished word offers Space");
+  assert.ok(!lm.nextLetters("").includes(" "), "no Space before anything is typed");
+});
+
+test("predictive board keeps every letter reachable and puts the likeliest first", () => {
+  const B = require("../board.js");
+  const lm = new NVLanguageModel({ corpus: CORPUS, vocab: VOCAB });
+  const rows = B.buildRows("q", lm, ["Yes"], { dynamic: true, width: 4 });
+  const chars = rows.flatMap((r) => r.keys).filter((k) => k.action && k.action[0] === "char").map((k) => k.action[1]);
+  for (const c of "abcdefghijklmnopqrstuvwxyz") assert.ok(chars.includes(c), c);
+  assert.strictEqual(rows[1].keys[0].action[1], "u");
+  const fixed = B.buildRows("", lm, ["Yes"], { predictLetters: false });
+  assert.deepStrictEqual(fixed[1].keys.map((k) => k.label).join(""), "ETAOIN");
+});
+
+test("a perfect switch user needs fewer scan steps with the predictive board", () => {
+  const B = require("../board.js");
+  const lm = new NVLanguageModel({ corpus: CORPUS, vocab: VOCAB });
+  const cost = (opts) => {
+    let steps = 0;
+    for (const target of ["please call my mother ", "the weather is cold today "]) {
+      let text = "";
+      while (text.length < target.length) {
+        const m = B.bestMove(B.buildRows(text, lm, [], opts), text, target);
+        steps += m.cost; text = B.applyMove(text, m.action);
+      }
+    }
+    return steps;
+  };
+  assert.ok(cost({ dynamic: true, width: 4 }) < cost({ predictLetters: false }));
+});

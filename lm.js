@@ -8,19 +8,25 @@
       this.uni = new Map();
       this.bi = new Map();
       this.userWords = { ...userWords };
+      // True word frequencies (per billion words) for letter prediction; the ranking scores above are
+      // deliberately flattened for word suggestions, which would make every first letter look equally likely.
+      this.freq = new Map();
+      for (const [w, z] of Object.entries(vocab)) this.freq.set(w, Math.pow(10, z));
       const words = corpus.toLowerCase().split(/\s+/).filter(Boolean);
       words.forEach((w, i) => {
         this._add(w, 1);
+        this._fadd(w, 2e5);
         if (i) this._addBigram(words[i - 1], w);
       });
       common.forEach((w, i) => this._add(w, (common.length - i) / common.length));
       // Zipf 3..7 frequency prior, small so care words from the corpus still win.
       for (const [w, z] of Object.entries(vocab)) this._add(w, Math.max(0, z - 3) * 0.6);
-      for (const [w, c] of Object.entries(this.userWords)) this._add(w, 4 * Math.log(1 + c));
+      for (const [w, c] of Object.entries(this.userWords)) { this._add(w, 4 * Math.log(1 + c)); this._fadd(w, 1e6 * c); }
       this._index();
     }
 
     _add(w, c) { this.uni.set(w, (this.uni.get(w) || 0) + c); this._sorted = null; }
+    _fadd(w, f) { this.freq.set(w, (this.freq.get(w) || 0) + f); }
     _addBigram(a, b) {
       if (!this.bi.has(a)) this.bi.set(a, new Map());
       const m = this.bi.get(a);
@@ -43,11 +49,38 @@
       for (const w of (text.toLowerCase().match(/[a-z']+/g) || [])) {
         this.userWords[w] = (this.userWords[w] || 0) + 1;
         this._add(w, 1);
+        this._fadd(w, 1e6);
         if (prev) this._addBigram(prev, w);
         prev = w;
       }
       this._index();
       return this.userWords;
+    }
+
+    // Probability of each next symbol (a letter, or " " to end the word) given what has been typed.
+    // Sums the scores of every known word that continues the current prefix, with the previous
+    // word's bigrams weighted in, so the scanner can offer the likely letters first.
+    nextLetters(text, n = 6) {
+      if (!this._sorted) this._index();
+      const toks = text.toLowerCase().split(/\s+/);
+      const prefix = toks[toks.length - 1] || "";
+      const prev = toks.length > 1 ? toks[toks.length - 2] : null;
+      const mass = new Map();
+      const add = (w, m) => {
+        if (!w.startsWith(prefix)) return;
+        const c = w.length > prefix.length ? w[prefix.length] : " ";
+        if (!/[a-z' ]/.test(c)) return;
+        mass.set(c, (mass.get(c) || 0) + m);
+      };
+      for (const [w, f] of this.freq) add(w, f);
+      const bi = prev && this.bi.get(prev);
+      if (bi) {
+        let tot = 0; for (const c of bi.values()) tot += c;
+        let all = 0; for (const v of mass.values()) all += v;
+        for (const [w, c] of bi) add(w, 3 * all * c / tot);
+      }
+      if (!prefix) mass.delete(" ");
+      return [...mass.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([c]) => c);
     }
 
     predict(text, n = 5) {

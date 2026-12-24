@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NeuroVoice · Docs</title><meta name="description" content="NeuroVoice documentation: quick start, API, reproducing the results.">
+<meta name="theme-color" content="#0b0e12"><style>:root{--bg:#0b0e12;--ink:#eef0f2;--dim:#9aa3ad;--line:rgba(255,255,255,.12);--acc:#c9a2ff;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+.top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) 20px 12px;background:rgba(11,14,18,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .mark{width:22px;height:22px}.top b{font:600 15px var(--sans)}.top nav{margin-left:auto;display:flex;gap:16px;font-size:14px}
+.top a{color:var(--ink);text-decoration:none;padding:6px 0}.top a:hover{color:var(--acc)}
+.wrap{display:grid;grid-template-columns:220px minmax(0,760px);gap:48px;max-width:1080px;margin:0 auto;padding:32px 20px 80px}
+aside{position:sticky;top:72px;align-self:start;font-size:13.5px;max-height:calc(100vh - 90px);overflow:auto}
+aside a{display:block;color:var(--dim);text-decoration:none;padding:4px 0;border-left:2px solid transparent;padding-left:10px}aside a:hover{color:var(--ink);border-color:var(--acc)}
+main{min-width:0;overflow-wrap:anywhere}main h1{font:600 42px/1.05 var(--serif);margin:0 0 12px;letter-spacing:-.01em}
+main h2{font:600 26px/1.2 var(--serif);margin:48px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+main h3{font:600 18px/1.3 var(--sans);margin:28px 0 6px}
+main a{color:var(--acc)}main p,main li{color:#d6dbe0}
+code{font:13.5px var(--mono);background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px}
+pre{background:#11151b;border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto}pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:14px 0;display:block;overflow-x:auto}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{color:var(--dim);font-weight:600}
+img{max-width:100%;height:auto;border-radius:10px;background:#fff}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.foot{max-width:1080px;margin:0 auto;padding:24px 20px 40px;color:var(--dim);font-size:13px;border-top:1px solid var(--line)}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr);gap:0}aside{display:none}main h1{font-size:34px}.top nav{gap:12px}}
+</style></head><body>
+<header class="top" style="color:#c9a2ff"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".5"/><circle cx="12" cy="12" r="4.2" fill="currentColor"/></svg><b style="color:var(--ink)">NeuroVoice</b><nav aria-label="Site"><a href="../">Live demo</a><a href="./" aria-current="page">Docs</a><a href="https://github.com/RJ2020bro/neurovoice">GitHub</a></nav></header>
+<div class="wrap"><aside aria-label="On this page"><a href="#next-steps">Next steps</a><a href="#v2-dec-19">v2 (Dec 19)</a><a href="#v04-predictive-scanning-dec-23">v0.4: predictive scanning (Dec 23)</a><a href="#data-and-code-availability">Data and code availability</a><a href="#limitations">Limitations</a></aside><main id="main"><h1 id="neurovoice-web-prototype">NeuroVoice (web prototype)</h1>
+<p>Free communication board for people who can't speak (ALS, stroke, locked-in): pick letters,
+predicted words or whole phrases with a <strong>mouse/touch dwell</strong>, a <strong>webcam head pointer</strong>, or
+<strong>one switch</strong> (Space key, or a deliberate long blink) with row/column scanning. Speaks aloud,
+logs every selection, and has a built-in typing test (words per minute) for user studies.</p>
+<p>Open <code>index.html</code> in Chrome. Nothing leaves the device; the head pointer runs MediaPipe locally.</p>
+<h2 id="next-steps">Next steps</h2>
+<ul>
+<li>[ ] Test with 3+ people: dwell vs head vs switch, 5 phrases each, export the CSV logs.</li>
+<li>[ ] Contact one ALS clinic or ALS Association chapter for feedback.</li>
+<li>[ ] Replace the tiny offline word model with a better on-device model; keep it private.</li>
+</ul>
+<h2 id="v2-dec-19">v2 (Dec 19)</h2>
+<ul>
+<li>6,000-word English vocabulary for predictions, plus previously typed words (stored only on this device).</li>
+<li><strong>★ Save phrase</strong>: custom quick phrases replace the defaults (kept on this device).</li>
+<li>Voice picker and a <strong>Large keys</strong> mode.</li>
+<li>Works offline as an installable app (PWA) when served over https, e.g. GitHub Pages.</li>
+</ul>
+<p>Word list: <a href="https://github.com/rspeer/wordfreq">wordfreq</a> by Robyn Speer, data licensed CC BY-SA 4.0 (<code>vocab.js</code>).</p>
+<h2 id="v04-predictive-scanning-dec-23">v0.4: predictive scanning (Dec 23)</h2>
+<p>One-switch scanning is the slowest way to type and the one people with late ALS end up using, so
+that is where speed matters most. In switch mode the letters now re-sort after every selection:
+the likeliest next letters (and Space, once a word could end) sit on the first letter row, four to
+a row, so the scan reaches them in fewer steps. Pointer and head modes keep the fixed board, because
+there a moving key costs more than it saves. The setting is "Likely letters first (switch)".</p>
+<p>Measured with <code>bench/scan_bench.js</code> on 500 held-out sentences from the NPS Chat Corpus (fetched by
+<code>bench/get_heldout.py</code>, not stored here), with a simulated user who never misses a scan:</p>
+<table>
+<thead>
+<tr>
+<th>Board</th>
+<th>Scan steps per character</th>
+<th>At a 1 s scan rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fixed (v0.3)</td>
+<td>3.69</td>
+<td>16.3 characters per minute</td>
+</tr>
+<tr>
+<td>Predictive (v0.4)</td>
+<td>3.15</td>
+<td>19.1 characters per minute</td>
+</tr>
+</tbody>
+</table>
+<p>That is 14.7% fewer scan steps. Word suggestions save 32% of selections on the same text. Building
+the board takes 0.13 ms per selection, so the re-sort adds no visible lag. Limits: a real user also
+has to find their letter on a board that changes, which this simulation does not charge for; the
+next step is timing real people on both boards with the built-in typing test.</p>
+<p>Letter prediction also fixed a bug: it now uses real word frequencies. The old ranking scores were
+flattened for word suggestions, which made every first letter look about equally likely.</p>
+<h2 id="data-and-code-availability">Data and code availability</h2>
+<p>All code is in this repository under the MIT licence. Nothing typed leaves the device. The scanning benchmark uses
+held-out sentences from the NPS Chat Corpus (NLTK), fetched by <code>bench/get_heldout.py</code> and not stored here; its result is
+<code>bench/results.json</code>, checked by <code>tests/headline.test.js</code>. No user data has been collected.</p>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li>Not yet tested with a person who relies on AAC. Benchmarks use a simulated perfect user, so real speeds will be lower.</li>
+<li>Not a medical device. It should not replace a speech-generating device chosen with a speech-language pathologist.</li>
+<li>Head-pointer tracking depends on lighting and the webcam; it has not been validated across users.</li>
+<li>Predictions are English only.</li>
+</ul></main></div>
+<footer class="foot">MIT licence · Ryan Jian · Built from the README in <a href="https://github.com/RJ2020bro/neurovoice" style="color:var(--ink)">RJ2020bro/neurovoice</a></footer></body></html>

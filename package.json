@@ -5,7 +5,7 @@
   "license": "MIT",
   "description": "Offline AAC keyboard for people with ALS and paralysis: dwell, head pointer, one-switch scanning",
   "scripts": {
-    "test": "node --test tests/lm.test.js",
+    "test": "node --test tests/lm.test.js tests/headline.test.js",
     "test:e2e": "node --test tests/e2e.test.js"
   },
   "devDependencies": {

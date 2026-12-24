@@ -48,6 +48,11 @@ next step is timing real people on both boards with the built-in typing test.
 Letter prediction also fixed a bug: it now uses real word frequencies. The old ranking scores were
 flattened for word suggestions, which made every first letter look about equally likely.
 
+## iOS app
+
+`docs/IOS.md` builds the iOS app: the same board in a Capacitor shell, speaking with the system's native voices.
+`npm run ios:sync` then `npm run ios:open` on a Mac with Xcode.
+
 ## Data and code availability
 All code is in this repository under the MIT licence. Nothing typed leaves the device. The scanning benchmark uses
 held-out sentences from the NPS Chat Corpus (NLTK), fetched by `bench/get_heldout.py` and not stored here; its result is

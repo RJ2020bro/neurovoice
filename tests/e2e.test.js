@@ -37,7 +37,7 @@ test("NeuroVoice works end to end", async () => {
     await sugg.click();
     await page.waitForFunction(() => /water\s?$/i.test(document.getElementById("text").textContent));
 
-    await page.getByRole("button", { name: "Save phrase" }).click();
+    await page.getByRole("button", { name: "Save phrase", exact: true }).click();
     await page.waitForFunction(() => (JSON.parse(localStorage.getItem("nv_phrases") || "[]")[0] || "").toLowerCase().startsWith("water"));
 
     // Keyboard: Tab to a key and press Enter.

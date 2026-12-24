@@ -1,3 +1,5 @@
+// Settings start folded on phones so the board fills the screen.
+if (window.matchMedia && matchMedia('(max-width: 700px)').matches) { const st = document.getElementById('settings'); if (st) st.open = false; }
 // NeuroVoice app logic (loaded by index.html).
 "use strict";
 // ---------------------------------------------------------------- language model (offline)

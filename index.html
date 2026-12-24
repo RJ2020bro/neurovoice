@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NeuroVoice: speak with your eyes, head, or one switch</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -65,12 +65,33 @@
   dialog { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:6px; max-width:560px; }
   table { border-collapse:collapse; width:100%; font-size:.9rem; }
   td, th { border-bottom:1px solid var(--line); padding:4px 6px; text-align:left; }
+  .settings { flex:1; }
+  .settings > summary { display:none; }
+  @media (max-width: 700px) {
+    header { align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; padding-top:max(10px, env(safe-area-inset-top)); position:relative; }
+    .settings { flex:none; }
+    .settings > summary { display:inline-flex; list-style:none; cursor:pointer; padding:7px 14px; border:1px solid var(--key-edge); border-radius:999px; background:var(--key); font-size:.9rem; font-weight:600; }
+    .settings > summary::-webkit-details-marker { display:none; }
+    .settings[open] > summary { background:var(--acc); color:#fff; border-color:var(--acc); }
+    .settings .controls { position:absolute; left:0; right:0; top:100%; z-index:20; background:var(--panel); border-bottom:1px solid var(--line); padding:14px; display:grid; grid-template-columns:1fr; gap:12px; box-shadow:0 12px 30px rgba(0,0,0,.12); }
+    .settings .controls label { display:flex; align-items:center; gap:10px; }
+    .settings .controls input[type=range] { flex:1; }
+    main { padding:10px 12px; gap:10px; }
+    #message { min-height:72px; font-size:1.6rem; padding:10px 14px; }
+    .status { gap:12px; font-size:.82rem; }
+    .key { min-height:60px; font-size:1.3rem; }
+    .row { gap:5px; }
+    .key.action, .key.phrase { font-size:.8rem; line-height:1.15; padding:3px 2px; }
+    .key.action[aria-label="Speak"] { font-size:.95rem; font-weight:700; }
+  }
   @media (prefers-reduced-motion: reduce) { #message .caret { animation:none; } .key.chosen { transition:none; } }
 </style>
 </head>
 <body>
 <header>
   <h1>Neuro<span>Voice</span></h1>
+  <details class="settings" id="settings" open>
+  <summary>Settings</summary>
   <div class="controls">
     <label>Input
       <select id="mode" aria-label="Input method">
@@ -88,6 +109,7 @@
     <button class="btn" id="testBtn">Typing test</button>
     <button class="btn" id="exportBtn">Export log</button>
   </div>
+  </details>
 </header>
 <main>
   <div id="message" aria-live="polite"><span id="text"></span><span class="caret"></span></div>

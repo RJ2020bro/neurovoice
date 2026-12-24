@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use NeuroVoice, please cite it as below."
+title: "NeuroVoice: a free AAC board for mouse, head pointer or one switch"
+authors:
+  - family-names: Jian
+    given-names: Ryan
+type: software
+version: 0.4.0
+date-released: 2026-12-24
+license: MIT
+repository-code: "https://github.com/RJ2020bro/neurovoice"
+keywords: [AAC, assistive technology, switch scanning, accessibility, text prediction]

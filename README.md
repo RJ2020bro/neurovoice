@@ -1,5 +1,7 @@
 # NeuroVoice (web prototype)
 
+[![CI](https://github.com/RJ2020bro/neurovoice/actions/workflows/ci.yml/badge.svg)](https://github.com/RJ2020bro/neurovoice/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+
 Free communication board for people who can't speak (ALS, stroke, locked-in): pick letters,
 predicted words or whole phrases with a **mouse/touch dwell**, a **webcam head pointer**, or
 **one switch** (Space key, or a deliberate long blink) with row/column scanning. Speaks aloud,
@@ -56,3 +58,10 @@ next step is timing real people on both boards with the built-in typing test.
 
 Letter prediction also fixed a bug: it now uses real word frequencies. The old ranking scores were
 flattened for word suggestions, which made every first letter look about equally likely.
+
+## Limitations
+
+- Not yet tested with a person who relies on AAC. Benchmarks use a simulated perfect user, so real speeds will be lower.
+- Not a medical device. It should not replace a speech-generating device chosen with a speech-language pathologist.
+- Head-pointer tracking depends on lighting and the webcam; it has not been validated across users.
+- Predictions are English only.

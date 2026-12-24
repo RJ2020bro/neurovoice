@@ -288,6 +288,22 @@ $("exportBtn").addEventListener("click", () => {
   a.download = `neurovoice-log-${new Date().toISOString().slice(0, 19)}.csv`;
   a.click();
 });
+// Phrase board backup: export to a file and load it on another device. Nothing is uploaded.
+$("phrasesOut").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({ app: "neurovoice", version: 1, phrases: PHRASES, words: JSON.parse(localStorage.getItem("nv_words") || "{}") }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "neurovoice-phrases.json"; a.click();
+});
+$("phrasesIn").addEventListener("change", async (e) => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.phrases) || !d.phrases.every((p) => typeof p === "string")) throw new Error("not a NeuroVoice phrase file");
+    PHRASES = d.phrases.map((p) => p.slice(0, 200)).slice(0, 12); localStorage.setItem("nv_phrases", JSON.stringify(PHRASES));
+    if (d.words && typeof d.words === "object") localStorage.setItem("nv_words", JSON.stringify(d.words));
+    location.reload();
+  } catch (err) { alert("That file could not be loaded: " + err.message); }
+  e.target.value = "";
+});
 function fillVoices() {
   if (!("speechSynthesis" in window)) return;
   const sel = $("voice"), saved = localStorage.getItem("nv_voice");

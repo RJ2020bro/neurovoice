@@ -48,8 +48,21 @@ function updateStats() {
   $("sels").textContent = S.selections;
   $("ks").textContent = S.text.length ? Math.max(0, Math.round(100 * (1 - S.selections / S.text.length))) + "%" : "0%";
 }
+// In the iOS/Android app (Capacitor) speech goes through the system's native voices, which keep working offline
+// and with the screen locked. In a browser it uses the Web Speech API.
+const NativeTTS = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
+  ? (window.Capacitor.Plugins || {}).TextToSpeech : null;
+let nativeVoices = [];
 function speak(t) {
-  if (!t.trim() || !("speechSynthesis" in window)) return;
+  if (!t.trim()) return;
+  if (NativeTTS) {
+    const i = nativeVoices.findIndex((v) => v.name === $("voice").value);
+    NativeTTS.stop().catch(() => {});
+    NativeTTS.speak({ text: t, lang: "en-US", rate: 1.0, pitch: 1.0, volume: 1.0, category: "playback", ...(i >= 0 ? { voice: i } : {}) })
+      .catch((e) => console.warn("speech failed", e));
+    return;
+  }
+  if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(t);
   const v = speechSynthesis.getVoices().find((x) => x.name === $("voice").value);
@@ -305,11 +318,21 @@ $("phrasesIn").addEventListener("change", async (e) => {
   e.target.value = "";
 });
 function fillVoices() {
+  if (NativeTTS) {
+    NativeTTS.getSupportedVoices().then(({ voices }) => {
+      nativeVoices = voices || [];
+      const sel = $("voice"), saved = localStorage.getItem("nv_voice");
+      sel.innerHTML = nativeVoices.filter((v) => (v.lang || "").startsWith("en"))
+        .map((v) => `<option${v.name === saved ? " selected" : ""}>${v.name}</option>`).join("");
+    }).catch(() => {});
+    return;
+  }
   if (!("speechSynthesis" in window)) return;
   const sel = $("voice"), saved = localStorage.getItem("nv_voice");
   sel.innerHTML = speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en")).map((v) => `<option${v.name === saved ? " selected" : ""}>${v.name}</option>`).join("");
 }
-if ("speechSynthesis" in window) { fillVoices(); speechSynthesis.onvoiceschanged = fillVoices; }
+if (NativeTTS) fillVoices();
+else if ("speechSynthesis" in window) { fillVoices(); speechSynthesis.onvoiceschanged = fillVoices; }
 $("voice").addEventListener("change", () => localStorage.setItem("nv_voice", $("voice").value));
 $("big").checked = localStorage.getItem("nv_big") === "1"; document.body.classList.toggle("big", $("big").checked);
 $("big").addEventListener("change", () => { localStorage.setItem("nv_big", $("big").checked ? "1" : "0"); document.body.classList.toggle("big", $("big").checked); });

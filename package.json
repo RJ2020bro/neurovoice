@@ -5,11 +5,20 @@
   "license": "MIT",
   "description": "Offline AAC keyboard for people with ALS and paralysis: dwell, head pointer, one-switch scanning",
   "scripts": {
-    "test": "node --test tests/lm.test.js",
-    "test:e2e": "node --test tests/e2e.test.js"
+    "test": "node --test tests/lm.test.js tests/headline.test.js",
+    "test:e2e": "node --test tests/e2e.test.js",
+    "www": "node scripts/build-www.mjs",
+    "ios:sync": "node scripts/build-www.mjs && cap sync ios",
+    "ios:open": "cap open ios"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
     "axe-core": "^4.10.0",
     "playwright": "^1.49.0"
+  },
+  "dependencies": {
+    "@capacitor-community/text-to-speech": "^9.0.0",
+    "@capacitor/core": "^9.2.1"
   }
 }

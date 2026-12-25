@@ -1,3 +1,5 @@
+// Settings start folded on phones so the board fills the screen.
+if (window.matchMedia && matchMedia('(max-width: 700px)').matches) { const st = document.getElementById('settings'); if (st) st.open = false; }
 // NeuroVoice app logic (loaded by index.html).
 "use strict";
 // ---------------------------------------------------------------- language model (offline)
@@ -46,8 +48,21 @@ function updateStats() {
   $("sels").textContent = S.selections;
   $("ks").textContent = S.text.length ? Math.max(0, Math.round(100 * (1 - S.selections / S.text.length))) + "%" : "0%";
 }
+// In the iOS/Android app (Capacitor) speech goes through the system's native voices, which keep working offline
+// and with the screen locked. In a browser it uses the Web Speech API.
+const NativeTTS = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
+  ? (window.Capacitor.Plugins || {}).TextToSpeech : null;
+let nativeVoices = [];
 function speak(t) {
-  if (!t.trim() || !("speechSynthesis" in window)) return;
+  if (!t.trim()) return;
+  if (NativeTTS) {
+    const i = nativeVoices.findIndex((v) => v.name === $("voice").value);
+    NativeTTS.stop().catch(() => {});
+    NativeTTS.speak({ text: t, lang: "en-US", rate: 1.0, pitch: 1.0, volume: 1.0, category: "playback", ...(i >= 0 ? { voice: i } : {}) })
+      .catch((e) => console.warn("speech failed", e));
+    return;
+  }
+  if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(t);
   const v = speechSynthesis.getVoices().find((x) => x.name === $("voice").value);
@@ -78,19 +93,12 @@ function apply(action) {
 }
 
 // ---------------------------------------------------------------- board
-const LETTERS = ["etaoin", "srhldc", "umfpgw", "ybvkxj", "qz.?,!"];
+// The board itself lives in board.js. In one-switch mode the letters re-sort after every selection so
+// the likeliest next letters are scanned first (bench/scan_bench.js: about 15% fewer scan steps per
+// character on held-out chat text). Pointer and head modes keep the fixed layout, so keys stay put.
 function layout() {
-  const sugg = predict(S.text);
-  while (sugg.length < 5) sugg.push("");
-  return [
-    { cls: "suggest", keys: sugg.map((w) => w ? { label: w, action: ["word", w] } : { label: "", action: null }) },
-    ...LETTERS.map((r) => ({ cls: "", keys: [...r].map((c) => ({ label: c.toUpperCase(), action: ["char", c] })) })),
-    { cls: "action", keys: [
-      { label: "Space", aria: "Space", action: ["space"] }, { label: "Delete letter", aria: "Delete letter", action: ["back"] }, { label: "Delete word", aria: "Delete word", action: ["delword"] },
-      { label: "Speak", aria: "Speak", action: ["speak"] }, { label: "Save phrase", aria: "Save phrase", action: ["save"] }, { label: "Clear", aria: "Clear message", action: ["clear"] }, { label: "Undo", aria: "Undo", action: ["undo"] } ] },
-    { cls: "phrase", keys: PHRASES.slice(0, 6).map((p) => ({ label: p, action: ["phrase", p] })) },
-    { cls: "phrase", keys: PHRASES.slice(6, 12).map((p) => ({ label: p, action: ["phrase", p] })) },
-  ];
+  const sw = $("mode").value === "switch" && $("predictive").checked;
+  return NVBoard.buildRows(S.text, LM, PHRASES, sw ? { dynamic: true, width: 4 } : { predictLetters: false });
 }
 let ROWS = [];
 function render() {
@@ -256,11 +264,13 @@ document.addEventListener("keydown", (e) => { if (e.key === "c" && head.running)
 function setMode() {
   const m = $("mode").value;
   scan.stop(); stopHead();
+  render();
   if (m === "switch") { scan.start(); if ($("blinkSel").checked) startHead(); }
   if (m === "head") startHead();
   logEvent("mode", m);
 }
 $("mode").addEventListener("change", setMode);
+$("predictive").addEventListener("change", () => { render(); if (scan.on) scan.start(); });
 $("blinkSel").addEventListener("change", () => { if ($("mode").value === "switch") { stopHead(); if ($("blinkSel").checked) startHead(); } });
 $("dwell").addEventListener("input", () => $("dwellv").textContent = (+$("dwell").value / 1000).toFixed(1) + " s");
 $("scan").addEventListener("input", () => { $("scanv").textContent = (+$("scan").value / 1000).toFixed(1) + " s"; if (scan.on) scan.loop(); });
@@ -291,12 +301,39 @@ $("exportBtn").addEventListener("click", () => {
   a.download = `neurovoice-log-${new Date().toISOString().slice(0, 19)}.csv`;
   a.click();
 });
+// Phrase board backup: export to a file and load it on another device. Nothing is uploaded.
+$("phrasesOut").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({ app: "neurovoice", version: 1, phrases: PHRASES, words: JSON.parse(localStorage.getItem("nv_words") || "{}") }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "neurovoice-phrases.json"; a.click();
+});
+$("phrasesIn").addEventListener("change", async (e) => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.phrases) || !d.phrases.every((p) => typeof p === "string")) throw new Error("not a NeuroVoice phrase file");
+    PHRASES = d.phrases.map((p) => p.slice(0, 200)).slice(0, 12); localStorage.setItem("nv_phrases", JSON.stringify(PHRASES));
+    if (d.words && typeof d.words === "object") localStorage.setItem("nv_words", JSON.stringify(d.words));
+    location.reload();
+  } catch (err) { alert("That file could not be loaded: " + err.message); }
+  e.target.value = "";
+});
 function fillVoices() {
+  if (NativeTTS) {
+    NativeTTS.getSupportedVoices().then(({ voices }) => {
+      nativeVoices = voices || [];
+      const sel = $("voice"), saved = localStorage.getItem("nv_voice");
+      sel.innerHTML = nativeVoices.filter((v) => (v.lang || "").startsWith("en"))
+        .map((v) => `<option${v.name === saved ? " selected" : ""}>${v.name}</option>`).join("");
+      sel.insertAdjacentHTML("afterbegin", `<option value=""${saved ? "" : " selected"}>Device default</option>`);
+    }).catch(() => {});
+    return;
+  }
   if (!("speechSynthesis" in window)) return;
   const sel = $("voice"), saved = localStorage.getItem("nv_voice");
-  sel.innerHTML = speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en")).map((v) => `<option${v.name === saved ? " selected" : ""}>${v.name}</option>`).join("");
+  sel.innerHTML = `<option value=""${saved ? "" : " selected"}>Device default</option>` + speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en")).map((v) => `<option${v.name === saved ? " selected" : ""}>${v.name}</option>`).join("");
 }
-if ("speechSynthesis" in window) { fillVoices(); speechSynthesis.onvoiceschanged = fillVoices; }
+if (NativeTTS) fillVoices();
+else if ("speechSynthesis" in window) { fillVoices(); speechSynthesis.onvoiceschanged = fillVoices; }
 $("voice").addEventListener("change", () => localStorage.setItem("nv_voice", $("voice").value));
 $("big").checked = localStorage.getItem("nv_big") === "1"; document.body.classList.toggle("big", $("big").checked);
 $("big").addEventListener("change", () => { localStorage.setItem("nv_big", $("big").checked ? "1" : "0"); document.body.classList.toggle("big", $("big").checked); });
@@ -304,3 +341,6 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) naviga
 window.__nv = { S, predict, scan, apply, PHRASES: () => PHRASES };
 render();
 requestAnimationFrame(tick);
+
+// First visit: show the short "what this is" card until dismissed.
+(() => { const i = document.getElementById("intro"); if (localStorage.getItem("nv_intro_seen")) return; i.hidden = false; document.getElementById("introOk").onclick = () => { i.hidden = true; localStorage.setItem("nv_intro_seen", "1"); }; })();

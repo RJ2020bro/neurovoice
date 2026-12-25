@@ -1,0 +1,7 @@
+{
+  "appId": "com.ryanjian.neurovoice",
+  "appName": "NeuroVoice",
+  "webDir": "www",
+  "ios": { "contentInset": "never", "backgroundColor": "#0b0e12" },
+  "android": { "backgroundColor": "#0b0e12" }
+}

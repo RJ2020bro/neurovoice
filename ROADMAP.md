@@ -20,7 +20,7 @@ Checked items are done. NeuroVoice is the web prototype. The Swift Student Chall
 - [ ] 15. EEG/BCI input via NeuroTendrils (P300 or motor imagery select)
 - [ ] 16. EMG/sip-and-puff switch via Web Serial/HID
 - [x] 17. Undo last selection
-- [ ] 18. Spelling correction for typos
+- [x] 18. Spelling correction for typos
 - [x] 19. Abbreviation expansion ("tyvm" → "thank you very much")
 - [ ] 20. Topic boards (medical, food, family) with symbols
 

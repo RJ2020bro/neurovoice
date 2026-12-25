@@ -30,6 +30,9 @@
     }
   }
   * { box-sizing: border-box; }
+  /* Atkinson Hyperlegible: designed by the Braille Institute for low-vision readers; shipped with the app so it works offline */
+  @font-face { font-family:"Atkinson Hyperlegible"; src:url(atkinson-400.woff2) format("woff2"); font-weight:400; font-display:swap; }
+  @font-face { font-family:"Atkinson Hyperlegible"; src:url(atkinson-700.woff2) format("woff2"); font-weight:700; font-display:swap; }
   body { margin:0; font-family: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
   header { display:flex; align-items:baseline; gap:20px; padding:12px 18px; background:var(--panel); border-bottom:1px solid var(--line); flex-wrap:wrap; }
   header h1 { font-size:1.2rem; margin:0; font-weight:700; letter-spacing:-.01em; }

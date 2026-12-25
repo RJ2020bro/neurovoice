@@ -81,3 +81,36 @@ test("a perfect switch user needs fewer scan steps with the predictive board", (
   };
   assert.ok(cost({ dynamic: true, width: 4 }) < cost({ predictLetters: false }));
 });
+
+test("a typo offers the word that was meant", () => {
+  const lm = new NVLanguageModel({ corpus: CORPUS, vocab: VOCAB });
+  assert.ok(lm.predict("watr").includes("water"), lm.predict("watr").join(","));
+  assert.ok(lm.predict("plese").includes("please"), lm.predict("plese").join(","));
+  assert.ok(lm.predict("nuse").includes("nurse"), lm.predict("nuse").join(","));
+  assert.ok(lm.predict("hlep").includes("help"), "two swapped letters");
+  assert.ok(lm.predict("i need hlep").includes("help"), "works mid-sentence");
+});
+
+test("corrections only fill free slots and never repeat a word", () => {
+  const lm = new NVLanguageModel({ corpus: CORPUS, vocab: VOCAB });
+  const plain = lm.predict("wat");
+  assert.ok(plain.includes("water") && plain.length === 5, "a good prefix keeps its normal completions");
+  const p = lm.predict("thnk");
+  assert.strictEqual(new Set(p).size, p.length);
+  assert.ok(p.includes("think") || p.includes("thank"), p.join(","));
+});
+
+test("short or exact words are not 'corrected'", () => {
+  const lm = new NVLanguageModel({ corpus: CORPUS, vocab: VOCAB });
+  assert.deepStrictEqual(lm.predict("zq"), [], "two letters are too few to guess a typo");
+  assert.ok(!lm.predict("water").includes("water"));
+  assert.ok(lm.corrections("zzzzzzzz").length === 0, "nonsense gets no guesses");
+});
+
+test("predicting a typo is still fast enough for every keystroke", () => {
+  const lm = new NVLanguageModel({ corpus: CORPUS, vocab: VOCAB });
+  const t0 = process.hrtime.bigint();
+  for (let i = 0; i < 1000; i++) lm.predict(i % 2 ? "i need hlep" : "the wether");
+  const ms = Number(process.hrtime.bigint() - t0) / 1e6 / 1000;
+  assert.ok(ms < 2, `typo predict took ${ms.toFixed(3)} ms`);
+});

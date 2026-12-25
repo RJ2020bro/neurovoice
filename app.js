@@ -324,12 +324,13 @@ function fillVoices() {
       const sel = $("voice"), saved = localStorage.getItem("nv_voice");
       sel.innerHTML = nativeVoices.filter((v) => (v.lang || "").startsWith("en"))
         .map((v) => `<option${v.name === saved ? " selected" : ""}>${v.name}</option>`).join("");
+      sel.insertAdjacentHTML("afterbegin", `<option value=""${saved ? "" : " selected"}>Device default</option>`);
     }).catch(() => {});
     return;
   }
   if (!("speechSynthesis" in window)) return;
   const sel = $("voice"), saved = localStorage.getItem("nv_voice");
-  sel.innerHTML = speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en")).map((v) => `<option${v.name === saved ? " selected" : ""}>${v.name}</option>`).join("");
+  sel.innerHTML = `<option value=""${saved ? "" : " selected"}>Device default</option>` + speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en")).map((v) => `<option${v.name === saved ? " selected" : ""}>${v.name}</option>`).join("");
 }
 if (NativeTTS) fillVoices();
 else if ("speechSynthesis" in window) { fillVoices(); speechSynthesis.onvoiceschanged = fillVoices; }

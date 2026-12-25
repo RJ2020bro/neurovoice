@@ -27,6 +27,13 @@ test("NeuroVoice works end to end", async () => {
     await page.goto(url);
     await page.waitForSelector("#board button.key");
 
+    // First visit: the intro card shows once and stays dismissed after a reload.
+    assert.ok(await page.locator("#intro").isVisible());
+    await page.getByRole("button", { name: "Got it" }).click();
+    assert.ok(await page.locator("#intro").isHidden());
+    await page.reload(); await page.waitForSelector("#board button.key");
+    assert.ok(await page.locator("#intro").isHidden());
+
     // Accessible names on keys and groups.
     assert.ok(await page.getByRole("button", { name: "Delete letter" }).count());
     assert.ok(await page.getByRole("group", { name: "Letters" }).count());

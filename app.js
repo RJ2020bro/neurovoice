@@ -341,3 +341,6 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) naviga
 window.__nv = { S, predict, scan, apply, PHRASES: () => PHRASES };
 render();
 requestAnimationFrame(tick);
+
+// First visit: show the short "what this is" card until dismissed.
+(() => { const i = document.getElementById("intro"); if (localStorage.getItem("nv_intro_seen")) return; i.hidden = false; document.getElementById("introOk").onclick = () => { i.hidden = true; localStorage.setItem("nv_intro_seen", "1"); }; })();

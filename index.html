@@ -93,6 +93,9 @@
     .key.action, .key.phrase { font-size:.8rem; line-height:1.15; padding:3px 2px; }
     .key.action[aria-label="Speak"] { font-size:.95rem; font-weight:700; }
   }
+  .intro { background:var(--panel); border:1px solid var(--line); border-left:6px solid var(--ok); border-radius:6px; padding:12px 16px; display:grid; gap:8px; font-size:1.02rem; line-height:1.45; }
+  .intro p { margin:0; } .intro-try { color:var(--dim); }
+  .intro .btn { justify-self:start; min-height:44px; padding:8px 18px; }
   @media (prefers-reduced-motion: reduce) { #message .caret { animation:none; } .key.chosen { transition:none; } }
 </style>
 </head>
@@ -125,6 +128,11 @@
   </details>
 </header>
 <main>
+  <section id="intro" class="intro" hidden>
+    <p><b>A speaking board for people who can't talk or type.</b> Pick letters or whole phrases by tapping, by resting a head pointer on a key, or with one switch. It predicts your next word and reads the message aloud.</p>
+    <p class="intro-try">Try it: tap <b>I</b>, pick a suggested word, then <b>Speak</b>.</p>
+    <button class="btn primary" id="introOk">Got it</button>
+  </section>
   <div id="message" aria-live="polite"><span id="text"></span><span class="caret"></span></div>
   <div class="status">
     <span>Words/min: <b id="wpm">0.0</b></span>
@@ -147,5 +155,6 @@
 </dialog>
 <script src="app.js"></script>
 
+<script>(() => { const i = document.getElementById("intro"); if (localStorage.getItem("nv_intro_seen")) return; i.hidden = false; document.getElementById("introOk").onclick = () => { i.hidden = true; localStorage.setItem("nv_intro_seen", "1"); }; })();</script>
 </body>
 </html>

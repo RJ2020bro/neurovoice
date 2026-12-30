@@ -102,8 +102,54 @@
           }
         }
       }
-      return [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([w]) => w);
+      const out = [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([w]) => w);
+      // A slip on the keys ("watr", "plese", "nuse") leaves few or no completions: fill the free slots with
+      // the closest known words, so one selection fixes the word instead of several deletes and retypes.
+      if (out.length < n && prefix.length >= 3) {
+        for (const w of this.corrections(prefix, n - out.length, out)) out.push(w);
+      }
+      return out;
     }
+
+    // Known words within a small edit distance (insert, delete, substitute, swap two neighbours) of what was
+    // typed, either as a whole word or as the start of a longer one. One edit for short words, two from six
+    // letters. Looks in the buckets of the first two typed letters, so a wrong or swapped first letter is caught.
+    corrections(typed, n = 3, exclude = []) {
+      if (!this._sorted) this._index();
+      typed = typed.toLowerCase();
+      const maxD = typed.length >= 6 ? 2 : 1;
+      const skip = new Set(exclude);
+      const best = new Map();
+      for (const k of new Set([typed[0], typed[1]])) {
+        for (const [w, s] of this._sorted.get(k) || []) {
+          if (w === typed || skip.has(w) || Math.abs(w.length - typed.length) > maxD + 6) continue;
+          const d = Math.min(osa(typed, w, maxD), w.length > typed.length ? osa(typed, w.slice(0, typed.length), maxD) + 0.5 : Infinity);
+          if (d > maxD) continue;
+          const sc = s - 2.5 * d;
+          if (!best.has(w) || best.get(w) < sc) best.set(w, sc);
+        }
+      }
+      return [...best.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([w]) => w);
+    }
+  }
+
+  // Optimal string alignment distance with an early exit once every cell in a row passes `max`.
+  function osa(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let p2 = null, p1 = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      let rowMin = i;
+      for (let j = 1; j <= b.length; j++) {
+        let v = Math.min(p1[j] + 1, cur[j - 1] + 1, p1[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+        cur.push(v);
+        if (v < rowMin) rowMin = v;
+      }
+      if (rowMin > max) return max + 1;
+      p2 = p1; p1 = cur;
+    }
+    return p1[b.length];
   }
 
   if (typeof module !== "undefined" && module.exports) module.exports = { NVLanguageModel };

@@ -5,6 +5,21 @@ if (window.matchMedia && matchMedia('(max-width: 700px)').matches) { const st = 
 // ---------------------------------------------------------------- language model (offline)
 const DEFAULT_PHRASES = ["Yes", "No", "I need water", "I'm in pain", "Please call the nurse", "Thank you", "I love you", "I'm tired", "Can you adjust my pillow?", "I need the bathroom", "Turn on the TV", "I'm cold"];
 let PHRASES = JSON.parse(localStorage.getItem("nv_phrases") || "null") || DEFAULT_PHRASES.slice();
+// Ready-made phrase sets beside the person's own saved ones. Short and first-person, so one selection says it.
+const CATEGORIES = {
+  Saved: null,
+  Needs: ["I need water", "I'm hungry", "I need the bathroom", "I'm in pain", "Please call the nurse", "I need my medicine",
+    "I'm cold", "I'm hot", "Please move my pillow", "Please turn me over", "Turn the light off", "I want to rest"],
+  Feelings: ["I'm okay", "I'm happy", "I'm tired", "I'm scared", "I'm sad", "I'm frustrated",
+    "I'm worried", "I'm bored", "I feel better", "I feel worse", "I'm comfortable", "I'm uncomfortable"],
+  People: ["I love you", "Thank you", "Please stay", "Call my family", "How are you?", "Please talk to me",
+    "Can you read to me?", "When will you be back?", "I want to be alone", "Goodbye", "See you soon", "I'm glad you're here"],
+};
+const CAT_NAMES = Object.keys(CATEGORIES);
+let catIndex = Math.min(CAT_NAMES.length - 1, Math.max(0, +(localStorage.getItem("nv_cat") || 0) || 0));
+const shownPhrases = () => CATEGORIES[CAT_NAMES[catIndex]] || PHRASES;
+// Speech speed: slower helps listeners who are hard of hearing or unfamiliar with synthetic voices.
+const rate = () => +($("rate")?.value || 1);
 function savePhrase(t) {
   t = t.trim(); if (!t) return;
   PHRASES = [t, ...PHRASES.filter((p) => p.toLowerCase() !== t.toLowerCase())].slice(0, 12);
@@ -58,7 +73,7 @@ function speak(t) {
   if (NativeTTS) {
     const i = nativeVoices.findIndex((v) => v.name === $("voice").value);
     NativeTTS.stop().catch(() => {});
-    NativeTTS.speak({ text: t, lang: "en-US", rate: 1.0, pitch: 1.0, volume: 1.0, category: "playback", ...(i >= 0 ? { voice: i } : {}) })
+    NativeTTS.speak({ text: t, lang: "en-US", rate: rate(), pitch: 1.0, volume: 1.0, category: "playback", ...(i >= 0 ? { voice: i } : {}) })
       .catch((e) => console.warn("speech failed", e));
     return;
   }
@@ -67,12 +82,16 @@ function speak(t) {
   const u = new SpeechSynthesisUtterance(t);
   const v = speechSynthesis.getVoices().find((x) => x.name === $("voice").value);
   if (v) u.voice = v;
+  u.rate = rate();
   speechSynthesis.speak(u);
 }
 function apply(action) {
   if (!S.startedAt) S.startedAt = Date.now();
   S.selections++;
   const [type, val] = action;
+  if (type === "cat") {     // switching phrase sets changes nothing in the message, so it isn't undoable
+    catIndex = val; localStorage.setItem("nv_cat", String(val)); logEvent(type, CAT_NAMES[val]); render(); return;
+  }
   if (type === "undo") {
     if (S.undo.length) S.text = S.undo.pop();
     logEvent(type, ""); render(); return;
@@ -85,7 +104,7 @@ function apply(action) {
   else if (type === "back") S.text = S.text.slice(0, -1);
   else if (type === "delword") S.text = S.text.replace(/\S*\s*$/, "");
   else if (type === "speak") { speak(S.text); learnWords(S.text); }
-  else if (type === "save") { savePhrase(S.text); learnWords(S.text); }
+  else if (type === "save") { savePhrase(S.text); learnWords(S.text); catIndex = 0; localStorage.setItem("nv_cat", "0"); }
   else if (type === "clear") S.text = "";
   logEvent(type, val ?? "");
   if (S.test && S.text.trim().toLowerCase() === S.test.target.toLowerCase()) finishTest();
@@ -98,7 +117,8 @@ function apply(action) {
 // character on held-out chat text). Pointer and head modes keep the fixed layout, so keys stay put.
 function layout() {
   const sw = $("mode").value === "switch" && $("predictive").checked;
-  return NVBoard.buildRows(S.text, LM, PHRASES, sw ? { dynamic: true, width: 4 } : { predictLetters: false });
+  const cats = { categories: CAT_NAMES, category: catIndex };
+  return NVBoard.buildRows(S.text, LM, shownPhrases(), sw ? { dynamic: true, width: 4, ...cats } : { predictLetters: false, ...cats });
 }
 let ROWS = [];
 function render() {
@@ -109,7 +129,7 @@ function render() {
     const div = document.createElement("div");
     div.className = "row";
     div.setAttribute("role", "group");
-    div.setAttribute("aria-label", { "": "Letters", suggest: "Word suggestions", action: "Actions", phrase: "Saved phrases" }[row.cls] || "Keys");
+    div.setAttribute("aria-label", { "": "Letters", suggest: "Word suggestions", action: "Actions", phrase: CAT_NAMES[catIndex] + " phrases", cat: "Phrase sets" }[row.cls] || "Keys");
     div.style.gridTemplateColumns = `repeat(${row.keys.length}, 1fr)`;
     div.style.marginBottom = "8px";
     row.keys.forEach((k, ki) => {
@@ -119,6 +139,7 @@ function render() {
       b.className = "key " + row.cls;
       b.dataset.r = ri; b.dataset.k = ki;
       b.setAttribute("aria-label", k.aria || k.label);
+      if (row.cls === "cat") b.setAttribute("aria-pressed", k.on ? "true" : "false");
       b.innerHTML = `<span aria-hidden="true">${k.label.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</span><div class="dwell"></div>`;
       if (!k.action) { b.style.visibility = "hidden"; b.tabIndex = -1; b.setAttribute("aria-hidden", "true"); }
       div.appendChild(b);
@@ -335,6 +356,8 @@ function fillVoices() {
 if (NativeTTS) fillVoices();
 else if ("speechSynthesis" in window) { fillVoices(); speechSynthesis.onvoiceschanged = fillVoices; }
 $("voice").addEventListener("change", () => localStorage.setItem("nv_voice", $("voice").value));
+$("rate").value = localStorage.getItem("nv_rate") || "1";
+$("rate").addEventListener("change", () => { localStorage.setItem("nv_rate", $("rate").value); speak("This is how fast I speak."); });
 $("big").checked = localStorage.getItem("nv_big") === "1"; document.body.classList.toggle("big", $("big").checked);
 $("big").addEventListener("change", () => { localStorage.setItem("nv_big", $("big").checked ? "1" : "0"); document.body.classList.toggle("big", $("big").checked); });
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");

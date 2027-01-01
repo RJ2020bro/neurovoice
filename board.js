@@ -8,8 +8,8 @@
 
   // rows: [{cls, keys:[{label, aria?, action}]}]. With predictLetters, a row of the most likely
   // next letters (and Space, once a word could end) comes right after the word suggestions.
-  function buildRows(text, lm, phrases, { predictLetters = true, nLetters = 6, nextFirst = false, dynamic = false, width = 6 } = {}) {
-    if (dynamic) return dynamicRows(text, lm, phrases, width);
+  function buildRows(text, lm, phrases, { predictLetters = true, nLetters = 6, nextFirst = false, dynamic = false, width = 6, categories = null, category = 0 } = {}) {
+    if (dynamic) return dynamicRows(text, lm, phrases, width, categories, category);
     const sugg = lm.predict(text, 5);
     while (sugg.length < 5) sugg.push("");
     const rows = [{ cls: "suggest", keys: sugg.map((w) => (w ? { label: w, action: ["word", w] } : { label: "", action: null })) }];
@@ -22,14 +22,13 @@
     }
     for (const r of LETTERS) rows.push({ cls: "", keys: [...r].map((c) => ({ label: c.toUpperCase(), action: ["char", c] })) });
     rows.push({ cls: "action", keys: ACTIONS.map(([l, a]) => ({ label: l, aria: l === "Clear" ? "Clear message" : l, action: a })) });
-    rows.push({ cls: "phrase", keys: phrases.slice(0, 6).map((p) => ({ label: p, action: ["phrase", p] })) });
-    rows.push({ cls: "phrase", keys: phrases.slice(6, 12).map((p) => ({ label: p, action: ["phrase", p] })) });
+    phraseRows(rows, phrases, categories, category);
     return rows.filter((r) => r.keys.length);
   }
 
   // Every letter (and Space) re-sorted by how likely it is next, in rows of `width`: the likeliest
   // symbols are always on the first letter row and at its start. Punctuation and actions follow.
-  function dynamicRows(text, lm, phrases, width) {
+  function dynamicRows(text, lm, phrases, width, categories, category) {
     const sugg = lm.predict(text, 5);
     while (sugg.length < 5) sugg.push("");
     const ranked = lm.nextLetters(text, 40).filter((c) => /[a-z ]/.test(c));
@@ -41,9 +40,17 @@
     for (let i = 0; i < ranked.length; i += width) rows.push({ cls: i ? "" : "next", keys: ranked.slice(i, i + width).map(key) });
     rows.push({ cls: "", keys: [...".?,!"].map((c) => ({ label: c, action: ["char", c] })).concat(text.trim() ? [] : [key(" ")]) });
     rows.push({ cls: "action", keys: ACTIONS.filter(([l]) => l !== "Space").map(([l, a]) => ({ label: l, aria: l === "Clear" ? "Clear message" : l, action: a })) });
+    phraseRows(rows, phrases, categories, category);
+    return rows.filter((r) => r.keys.length);
+  }
+
+  // Phrase categories (Saved, Needs, Feelings, People): one row of tabs, then the chosen set in two rows of six.
+  function phraseRows(rows, phrases, categories, category) {
+    if (categories && categories.length > 1)
+      rows.push({ cls: "cat", keys: categories.map((c, i) => ({ label: c, on: i === category,
+        aria: (i === category ? "Showing " : "Show ") + c + " phrases", action: ["cat", i] })) });
     rows.push({ cls: "phrase", keys: phrases.slice(0, 6).map((p) => ({ label: p, action: ["phrase", p] })) });
     rows.push({ cls: "phrase", keys: phrases.slice(6, 12).map((p) => ({ label: p, action: ["phrase", p] })) });
-    return rows.filter((r) => r.keys.length);
   }
 
   // Row/column scanning: steps to reach a key from the first usable row, plus two presses.

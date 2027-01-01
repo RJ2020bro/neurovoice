@@ -47,6 +47,13 @@ test("NeuroVoice works end to end", async () => {
     await page.getByRole("button", { name: "Save phrase", exact: true }).click();
     await page.waitForFunction(() => (JSON.parse(localStorage.getItem("nv_phrases") || "[]")[0] || "").toLowerCase().startsWith("water"));
 
+    // Phrase sets: Needs shows its ready-made phrases; Saved shows the one just saved.
+    await page.getByRole("button", { name: "Show Needs phrases" }).click();
+    await page.getByRole("group", { name: "Needs phrases" }).getByRole("button", { name: "I'm hungry" }).waitFor();
+    await page.getByRole("button", { name: "Show Saved phrases" }).click();
+    await page.getByRole("group", { name: "Saved phrases" }).getByRole("button", { name: /^water/i }).first().waitFor();
+    assert.strictEqual(await page.locator("#rate").inputValue(), "1");
+
     // Keyboard: Tab to a key and press Enter.
     await page.getByRole("button", { name: "Clear message" }).focus();
     await page.keyboard.press("Enter");
